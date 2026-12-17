@@ -107,7 +107,7 @@ button.mais:active,.btn:active,.cnt button:active,.cats button:active .o{transfo
 <style>
 .ent{flex:1;min-height:100vh;min-height:100dvh;background:var(--areia);color:var(--verde);display:grid;align-content:center;justify-items:center;padding:40px 22px calc(30px + env(safe-area-inset-bottom,0px))}
 .ent.duo{grid-template-rows:1fr auto;padding:0;align-content:stretch}.duo>.logo{align-self:center;margin:36px 0}.duo>div{width:100%;background:var(--verde);color:var(--creme);border-radius:50% 50% 0 0/34px 34px 0 0;padding:44px 22px calc(26px + env(safe-area-inset-bottom,0px));display:grid;justify-items:center}.duo h1{margin:4px 0 0!important;color:#FFF9EF}.duo p{color:#DCE4DA!important}
-.perfis{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:420px;margin:22px 0 12px}.perfis button{background:var(--areia);color:var(--verde);border-radius:22px;padding:20px 8px 17px;display:grid;justify-items:center;gap:8px;font-weight:700;font-size:17px}.perfis button:active{transform:scale(.97)}.perfis svg{width:58px;height:58px}.perfis small{font-weight:500;font-size:14px;line-height:1.25;color:#34503F;padding:0 6px}.duo .btn{max-width:420px}
+.perfis{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:420px;margin:22px 0 12px}.perfis button{background:var(--areia);color:var(--verde);border-radius:22px;padding:20px 8px 17px;display:grid;justify-items:center;gap:8px;font-weight:700;font-size:17px}.perfis button:active{transform:scale(.97)}.perfis svg{width:58px;height:58px}.perfis small{font-weight:500;font-size:14px;line-height:1.25;color:#34503F;padding:0 6px}.duo .btn{max-width:420px}.duo .lk{color:#E3CBA9}.ent .btn:disabled{opacity:.75}
 .ent .logo{width:min(84vw,400px)}.ent form,.ent .op{width:100%;max-width:380px;display:grid;gap:12px;margin-top:34px}
 .ent h1{font-size:30px;margin-top:26px;text-align:center}.ent p{text-align:center;max-width:340px;color:#34503F}
 .ent .btn{background:var(--verde);color:#FBF8F3}.ent .btn.s{background:#FBF8F3;color:var(--verde)}.ent .lk{min-height:44px;font-weight:600;color:var(--verde);text-decoration:underline;text-underline-offset:3px;display:grid;place-items:center}
@@ -1404,7 +1404,7 @@ module.exports = QRCode;
 M["index"]=module.exports})();
 return{QRCode:M.index,QRErrorCorrectLevel:M.QRErrorCorrectLevel}})();</script>
 <script>
-/* Configuração do Firebase do Alcastro */
+/* ===== CONFIGURAÇÃO ===== Cole aqui o firebaseConfig do projeto da Alcastro. Enquanto for null, o app roda em demonstração. */
 const FIREBASE = {
   apiKey: "AIzaSyDhjxVUGS58Lm4ks2b0mPafH4jBLWx4cBY",
   authDomain: "alcastro-95c42.firebaseapp.com",
@@ -1513,30 +1513,37 @@ if(DEMO){
  const falha=e=>{console.error(e);toast(e.code==='permission-denied'?'Seu perfil não tem permissão para isso':'Não foi possível salvar. Confira a internet.')};
  grava=ops=>{const w=F.writeBatch(db);for(const[o,c,id,d]of ops){const r=F.doc(db,c,id);if(o==='del'){w.delete(r);continue}const v={};for(const k in d)v[k]=d[k]&&d[k].$inc!==undefined?F.increment(d[k].$inc):d[k];o==='set'?w.set(r,v):w.update(r,v)}return w.commit().catch(falha)};
  const email=n=>n.includes('@')?n.trim():norm(n).replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'')+'@'+FIREBASE.authDomain;
- const msg=e=>({'auth/email-already-in-use':'Esse nome já tem conta. Toque em Entrar ou use nome e sobrenome.','auth/weak-password':'A senha precisa de pelo menos 6 caracteres.','auth/network-request-failed':'Sem internet no momento.','auth/too-many-requests':'Muitas tentativas. Espere um pouco e tente de novo.','auth/operation-not-allowed':'Falta ativar o login por e-mail e senha no Firebase.'}[e.code]||'Nome ou senha não conferem.');
- let nomeNovo='',parar=[];
- entrar=async(n,s)=>{try{await T.signInWithEmailAndPassword(au,email(n),s)}catch(e){erro=msg(e);render()}};
- criar=async(n,s)=>{nomeNovo=n.includes('@')?n.split('@')[0]:n.trim();try{await T.createUserWithEmailAndPassword(au,email(n),s)}catch(e){erro=msg(e);render()}};
+ const msg=e=>({'auth/email-already-in-use':'Já existe uma conta assim. Volte e toque em Entrar.','auth/invalid-email':'Confira o e-mail digitado.','auth/weak-password':'A senha precisa de pelo menos 6 caracteres.','auth/network-request-failed':'Sem internet no momento.','auth/too-many-requests':'Muitas tentativas. Espere um pouco e tente de novo.','auth/operation-not-allowed':'Falta ativar o login por e-mail e senha no Firebase.'}[e.code]||'Nome ou senha não conferem.');
+ let nomeNovo='',pedeNovo='',parar=[],ocupado=false;
+ const trava=f=>async(...a)=>{if(ocupado)return;ocupado=true;erro='';app.querySelectorAll('#login button').forEach(b=>b.disabled=true);const b=app.querySelector('#login .btn');if(b)b.textContent='Só um instante…';try{await f(...a)}catch(e){erro=msg(e);render()}ocupado=false;app.querySelectorAll('#login button').forEach(b=>b.disabled=false)};
+ entrar=trava((n,s)=>T.signInWithEmailAndPassword(au,email(n),s));
+ criar=trava((n,s,pede,nome)=>{nomeNovo=nome||(n.includes('@')?n.split('@')[0]:n.trim());pedeNovo=pede;return T.createUserWithEmailAndPassword(au,email(n),s)});
  sair=()=>T.signOut(au);
  esqueci=async n=>{if(!n.includes('@')){erro='Peça para a administração liberar um novo acesso.';return render()}try{await T.sendPasswordResetEmail(au,n.trim());erro='Enviamos um link para o seu e-mail.'}catch{erro='Não encontramos esse e-mail.'}render()};
  const ouve=(c,ref,novos)=>{parar.push(F.onSnapshot(ref,s=>{s.docChanges().forEach(x=>{if(x.type==='removed'){if(c!=='lista'||S.lista.get(x.doc.id)?.st!=='fechado')S[c].delete(x.doc.id)}else{S[c].set(x.doc.id,{...x.doc.data(),id:x.doc.id})}});if(novos)chegou();render()},falha))};
  F.getDocFromCache(F.doc(db,'config','cardapio')).then(d=>{if(d.exists()&&!S.config.has('cardapio')){S.config.set('cardapio',d.data());render()}}).catch(()=>{});
  F.getDoc(F.doc(db,'config','cardapio')).then(d=>{S.config.set('cardapio',d.exists()?d.data():cardIni);render()}).catch(()=>{if(!S.config.has('cardapio'))S.config.set('cardapio',{...cardIni,off:1});render()});
+ /* primeiro acesso da administração: grava ingredientes e cardápio; se parar no meio, continua na próxima vez */
+ let semeando=false;const semeia=async()=>{if(semeando)return;semeando=true;try{
+  if(!(await F.getDoc(F.doc(db,'itens','mussarela'))).exists()){const l=itensIni().sort((a,b)=>(a.id==='mussarela')-(b.id==='mussarela')),ps=[];for(let k=0;k<l.length-1;k+=6)ps.push(l.slice(k,Math.min(k+6,l.length-1)));
+   const poe=g=>{const w=F.writeBatch(db);g.forEach(({id,...i})=>w.set(F.doc(db,'itens',id),i));return w.commit()};await Promise.all(ps.map(poe));await poe(l.slice(-1))}
+  if(!(await F.getDoc(F.doc(db,'config','casa'))).exists())await F.setDoc(F.doc(db,'config','casa'),{whats:''});
+  await F.setDoc(F.doc(db,'config','cardapio'),cardIni)}catch(e){falha(e)}semeando=false};
  T.onAuthStateChanged(au,u=>{parar.forEach(f=>f());parar=[];eu=null;visto=null;for(const k in S)if(k!=='config')S[k].clear();
   if(!u){carregando=false;return render()}
   let papel='',criando=false;
   parar.push(F.onSnapshot(F.doc(db,'users',u.uid),{includeMetadataChanges:true},async d=>{if(d.metadata.hasPendingWrites)return;
    if(!d.exists()){if(d.metadata.fromCache||criando)return;criando=true;
-    try{const nome=nomeNovo||u.email.split('@')[0],r=F.doc(db,'config','setup'),s=await F.getDoc(r),w=F.writeBatch(db);
-     if(s.exists())await F.setDoc(F.doc(db,'users',u.uid),{nome,papel:'cozinha',ativo:false,em:Date.now()});
-     else{w.set(F.doc(db,'users',u.uid),{nome,papel:'admin',ativo:true,em:Date.now()});w.set(r,{owner:u.uid});await w.commit();
-      await grava([...itensIni().map(({id,...i})=>['set','itens',id,i]),['set','config','casa',{whats:''}],['set','config','cardapio',cardIni]])}
+    try{const nome=nomeNovo||u.email.split('@')[0],r=F.doc(db,'config','setup'),m=F.doc(db,'users',u.uid);
+     /* transação: com o app aberto em duas abas, só uma cria o cadastro */
+     await F.runTransaction(db,async t=>{const ja=await t.get(m),s=await t.get(r);if(ja.exists())return;
+      const pede=pedeNovo||(s.exists()?'cozinha':'admin');if(s.exists()||pede!=='admin')t.set(m,{nome,papel:'cozinha',pede,ativo:false,em:Date.now()});else{t.set(m,{nome,papel:'admin',ativo:true,em:Date.now()});t.set(r,{owner:u.uid})}});
     }catch(e){falha(e)}criando=false;return}
    eu={...d.data(),uid:u.uid};carregando=false;const chave=eu.ativo?eu.papel:'';
    if(chave!==papel){parar.splice(1).forEach(f=>f());papel=chave;view='';
     if(chave){const C=n=>F.collection(db,n);
      ouve('itens',C('itens'));ouve('lista',F.query(C('lista'),F.where('st','in',['pendente','comprado'])),1);ouve('lista',F.query(C('lista'),F.where('fechEm','>',Date.now()-3*864e5)));
-     parar.push(F.onSnapshot(F.doc(db,'config','cardapio'),x=>{if(x.exists())S.config.set('cardapio',x.data());render()},falha),F.onSnapshot(F.doc(db,'config','casa'),x=>{if(x.exists())S.config.set('casa',x.data());render()},falha));
+     parar.push(F.onSnapshot(F.doc(db,'config','cardapio'),x=>{if(x.exists())S.config.set('cardapio',x.data());else if(chave==='admin'&&!x.metadata.fromCache)semeia();render()},falha),F.onSnapshot(F.doc(db,'config','casa'),x=>{if(x.exists())S.config.set('casa',x.data());render()},falha));
      if(chave==='admin'){ouve('users',C('users'));ouve('compras',F.query(C('compras'),F.orderBy('em','desc'),F.limit(200)));ouve('precos',C('precos'));ouve('contagens',F.query(C('contagens'),F.orderBy('em','desc'),F.limit(300)))}}}
    render()},falha))});
  }catch(e){console.error(e);carregando=false;erro='Não foi possível conectar. Confira a internet e abra de novo.';render()}
@@ -1570,7 +1577,7 @@ function tela(){
  if(rota())return tCliente();
  if(carregando)return `<div class="ent"><span class="logo" role="img" aria-label="Alcastro Restaurante e Pizzaria"></span><p style="margin-top:24px">Abrindo…</p></div>`;
  if(!eu)return tEntrar();
- if(!eu.ativo)return `<div class="ent"><span class="logo" role="img" aria-label="Alcastro Restaurante e Pizzaria"></span><h1>${eu.susp?'Acesso suspenso':'Cadastro enviado, '+esc(eu.nome)}</h1><p style="margin-top:10px">${eu.susp?'Fale com a administração para voltar a usar.':'Assim que a administração liberar, o aplicativo abre sozinho nesta tela.'}</p><div class="op"><button class="lk" data-a="sair">Sair</button></div></div>`;
+ if(!eu.ativo)return `<div class="ent"><span class="logo" role="img" aria-label="Alcastro Restaurante e Pizzaria"></span><h1>${eu.susp?'Acesso suspenso':(eu.pede==='admin'?'Pedido enviado, ':'Cadastro enviado, ')+esc(eu.nome)}</h1><p style="margin-top:10px">${eu.susp?'Fale com a administração para voltar a usar.':eu.pede==='admin'?'Quem já é da administração precisa confirmar em Casa. Depois disso, o aplicativo abre sozinho nesta tela.':'Assim que a administração liberar, o aplicativo abre sozinho nesta tela.'}</p><div class="op"><button class="lk" data-a="sair">Sair</button></div></div>`;
  const tabs=TABS[adm()?'admin':'cozinha'];if(!view)view=tabs[0][0];
  const n={compras:pend().length,casa:[...S.users.values()].filter(u=>!u.ativo&&!u.susp).length};
  const at=adm()&&view==='pedir'?'compras':view,off=!DEMO&&!navigator.onLine?'<p class="net" role="status">Sem internet. O que você marcar vai sozinho quando o sinal voltar.</p>':'';
@@ -1578,7 +1585,8 @@ function tela(){
 
 function tEntrar(){const l='<span class="logo" role="img" aria-label="Alcastro Restaurante e Pizzaria, desde 1999"></span>';
  if(DEMO)return `<div class="ent duo">${l}<div><p class="data">${hojeTxt()}</p><h1>Quem está usando?</h1><div class="perfis"><button data-a="perfil" data-v="cozinha">${IL.chef}Cozinha<small>Pede e conta o estoque</small></button><button data-a="perfil" data-v="adm">${IL.lista}Administração<small>Compra e acompanha tudo</small></button></div><button class="btn s" data-a="cliente">${ic('card')}Cardápio do cliente</button><p style="margin-top:18px;font-size:14px">Demonstração com dados de exemplo.</p></div></div>`;
- const n=modo==='criar';return `<div class="ent">${l}<form id="login"><input id="nome" autocomplete="username" autocapitalize="words" placeholder="Cozinha, seu nome ou e-mail" aria-label="Seu nome ou e-mail" required><input id="senha" type="password" autocomplete="${n?'new':'current'}-password" placeholder="Senha" aria-label="Senha" minlength="6" required><p class="er" role="alert">${esc(erro)}</p><button class="btn">${n?'Criar minha conta':'Entrar'}</button><button type="button" class="lk" data-a="modo">${n?'Já tenho conta':'Primeiro acesso? Criar conta'}</button>${n?'':'<button type="button" class="lk" data-a="esqueci">Esqueci a senha</button>'}</form></div>`}
+ if(modo==='criar')return `<div class="ent duo">${l}<div><h1>Criar conta</h1><p style="margin-top:6px">Como você vai usar o aplicativo?</p><div class="perfis"><button data-a="modo" data-v="cozinha">${IL.chef}Sou da cozinha<small>Monto a lista e conto o estoque</small></button><button data-a="modo" data-v="admin">${IL.lista}Sou administração<small>Faço as compras e vejo os gastos</small></button></div><button class="lk" style="color:#E3CBA9" data-a="modo" data-v="entrar">Já tenho conta</button></div></div>`;
+ const n=modo!=='entrar',ad=modo==='admin';return `<div class="ent">${l}<form id="login">${n?`<h1 style="margin:-8px 0 2px">${ad?'Conta da administração':'Conta da cozinha'}</h1>`:''}${ad?'<input id="pnome" autocomplete="name" autocapitalize="words" placeholder="Seu nome" aria-label="Seu nome" maxlength="40" required>':''}<input id="nome" ${ad?'type="email" inputmode="email" autocapitalize="none"':'autocapitalize="words"'} autocomplete="username" placeholder="${ad?'Seu e-mail':n?'Seu nome ou Cozinha':'Nome ou e-mail'}" aria-label="${ad?'Seu e-mail':'Nome ou e-mail'}" required><input id="senha" type="password" autocomplete="${n?'new':'current'}-password" placeholder="${n?'Crie uma senha, mínimo 6':'Senha'}" aria-label="Senha" minlength="6" required><p class="er" role="alert">${esc(erro)}</p><button class="btn">${n?'Criar conta':'Entrar'}</button><button type="button" class="lk" data-a="modo" data-v="${n?'criar':'criar'}">${n?'Voltar':'Primeiro acesso? Criar conta'}</button>${n?`<p style="font-size:14px;margin:0 auto">${ad?'O e-mail serve para recuperar a senha.':'Guarde a senha. Se esquecer, a administração libera um novo acesso.'}</p>`:'<button type="button" class="lk" data-a="esqueci">Esqueci a senha</button>'}</form></div>`}
 
 const cats=()=>`<div class="cats scroll"><button data-a="cat" data-v="" aria-pressed="${!cat}"><span class="o">${ic('lista')}</span>Tudo</button>${CAT.map(([k,n])=>`<button data-a="cat" data-v="${k}" aria-pressed="${cat===k}"><span class="o">${IL[k]}</span>${n.replace('Limpeza e embalagens','Limpeza')}</button>`).join('')}</div>`;
 const buscaH=p=>`<label class="busca">${ic('busca')}<input id="q" type="search" placeholder="${p}" aria-label="${p}" value="${esc(q)}" autocomplete="off" enterkeyhint="search"></label>`;
@@ -1692,7 +1700,7 @@ function tHist(){const h=new Date,ini=k=>new Date(h.getFullYear(),h.getMonth()+k
  ${mud.length?`<section class="cx"><h2>Preços que mudaram</h2><div class="leg" style="margin-top:8px">${mud.map(({i,p})=>{const d=Math.round((p.v/p.ant-1)*100);return `<button data-a="precos"><span><strong>${esc(i.nome)}</strong><br><small style="width:auto">${brl(p.ant)} → ${brl(p.v)} por ${U[i.un][0]}</small></span><b class="${d>0?'q':''}">${d>0?'Subiu':'Caiu'} ${Math.abs(d)}%</b></button>`}).join('')}</div></section>`:''}
  ${cs.length?`<h2 class="g">Compras do mês</h2><div class="lst">${cs.map(c=>cartao(c)).join('')}</div>`:''}${k.length?contH(k).replace('Contagens','Últimas contagens'):''}${DEMO?'<p class="demo">Valores de exemplo.</p>':''}</div></main>`}
 function tCasa(){const us=[...S.users.values()].sort((a,b)=>a.ativo-b.ativo||ord(a,b)),w=S.config.get('casa')?.whats;
- return topo('Casa',sub('Quem usa o aplicativo e quem recebe os avisos.'))+`<main><div class="w"><h2 class="g" style="margin-top:4px">Equipe</h2><div class="lst">${us.map(u=>`<button class="row" data-a="pessoa" data-id="${u.id}"><span class="t"><strong>${esc(u.nome)}</strong><small class="${u.ativo||u.susp?'':'q'}">${u.ativo?(u.papel==='admin'?'Administração':'Cozinha'):u.susp?'Acesso suspenso':'Esperando liberação'}</small></span>${u.ativo||u.susp?ic('lapis'):'<span class="pill on">Liberar</span>'}</button>`).join('')}</div><p class="demo" style="text-align:left;padding-top:10px">Para incluir alguém, mande o link do aplicativo. A pessoa cria a conta e aparece aqui.</p>
+ return topo('Casa',sub('Quem usa o aplicativo e quem recebe os avisos.'))+`<main><div class="w"><h2 class="g" style="margin-top:4px">Equipe</h2><div class="lst">${us.map(u=>`<button class="row" data-a="pessoa" data-id="${u.id}"><span class="t"><strong>${esc(u.nome)}</strong><small class="${u.ativo||u.susp?'':'q'}">${u.ativo?(u.papel==='admin'?'Administração':'Cozinha'):u.susp?'Acesso suspenso':u.pede==='admin'?'Pediu acesso de administração':'Pediu acesso da cozinha'}</small></span>${u.ativo||u.susp?ic('lapis'):'<span class="pill on">Liberar</span>'}</button>`).join('')}</div><p class="demo" style="text-align:left;padding-top:10px">Para incluir alguém, mande o link do aplicativo. A pessoa cria a conta e aparece aqui.</p>
  <h2 class="g">Avisos no WhatsApp</h2><div class="lst"><button class="row" data-a="whats"><span class="t"><strong>${w?esc(w):'Cadastrar número'}</strong><small>Ao enviar o pedido, a cozinha abre o WhatsApp deste número com a lista pronta.</small></span>${ic('lapis')}</button></div></div></main>`}
 
 /* ---------- WhatsApp ---------- */
@@ -1795,7 +1803,7 @@ const A={
  perfil(d){const u=S.users.get(d.v);eu={...u,uid:u.id};view='';render();scrollTo(0,0)},
  cliente(){view='cliente';com=[];sem=[];cq='';buscando=false;fecha();render();scrollTo(0,0)},fimCliente(){view=eu?(adm()?'cardapio':''):'';render();scrollTo(0,0)},
  sec(d){document.getElementById('s'+d.v)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},
- modo(){modo=modo==='criar'?'entrar':'criar';erro='';render()},esqueci(){const n=$('#nome').value;if(!n){erro='Escreva seu e-mail acima primeiro.';return render()}esqueci(n)},
+ modo(d){modo=d.v;erro='';render()},esqueci(){const n=$('#nome').value;if(!n){erro='Escreva seu e-mail acima primeiro.';return render()}esqueci(n)},
  sair(){fecha();if(DEMO){eu=null;view='';render()}else sair()},
  conta(){abre(esc(eu.nome),adm()?'Administração':'Cozinha',`<button class="btn s" data-a="sair">${DEMO?'Trocar de perfil':'Sair desta conta'}</button>${DEMO?'<button class="btn x" data-a="zera">Recomeçar demonstração</button>':''}`)},
  zera(){try{localStorage.removeItem('alc_demo4');localStorage.removeItem('alc_avisado')}catch{}location.reload()},
@@ -1845,7 +1853,7 @@ const A={
  infos(){const m=menu();abre('Horários e endereço','Aparece no fim do cardápio do cliente.',[['almoco','Almoço'],['jantar','Jantar'],['endereco','Endereço'],['insta','Instagram, sem o @']].map(([k,n])=>`<label class="campo">${n}<input id="if_${k}" value="${esc(m[k])}"></label>`).join('')+'<button class="btn" data-a="salvaInfos">Salvar</button>')},
  salvaInfos(){const d={};for(const k of['almoco','jantar','endereco','insta'])d[k]=$('#if_'+k).value.trim().replace(/^@/,'');grava([['upd','config','cardapio',d]]);fecha()},
  qr:fQR,baixa(){cv.toBlob(async b=>{const f=new File([b],'placa-cardapio-alcastro.png',{type:'image/png'});try{if(navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click()})},imprime(){print()},
- pessoa(d){const u=S.users.get(d.id);if(u.id===eu.uid)return toast('Este é o seu próprio acesso');abre(esc(u.nome),u.ativo?'Com acesso ao aplicativo':'Escolha o perfil para liberar',`<button class="btn ${u.ativo&&u.papel==='cozinha'?'':'s'}" data-a="papel" data-id="${u.id}" data-v="cozinha">Cozinha</button><button class="btn ${u.ativo&&u.papel==='admin'?'':'s'}" data-a="papel" data-id="${u.id}" data-v="admin">Administração</button><p class="demo">Cozinha monta a lista e conta o estoque. Só a administração vê preços e gastos.</p>${u.ativo?`<button class="btn x" data-a="susp" data-id="${u.id}">Suspender acesso</button>`:''}`)},
+ pessoa(d){const u=S.users.get(d.id);if(u.id===eu.uid)return toast('Este é o seu próprio acesso');abre(esc(u.nome),u.ativo?'Com acesso ao aplicativo':u.susp?'Acesso suspenso':u.pede==='admin'?'Pediu para ser administração. Confirme que você conhece essa pessoa.':'Pediu acesso da cozinha',`<button class="btn ${(u.ativo?u.papel==='cozinha':u.pede!=='admin')?'':'s'}" data-a="papel" data-id="${u.id}" data-v="cozinha">Cozinha</button><button class="btn ${(u.ativo?u.papel==='admin':u.pede==='admin')?'':'s'}" data-a="papel" data-id="${u.id}" data-v="admin">Administração</button><p class="demo">Cozinha monta a lista e conta o estoque. Só a administração vê preços e gastos.</p>${u.ativo?`<button class="btn x" data-a="susp" data-id="${u.id}">Suspender acesso</button>`:''}`)},
  papel(d){grava([['upd','users',d.id,{papel:d.v,ativo:true,susp:false}]]);fecha();toast('Acesso liberado')},susp(d){grava([['upd','users',d.id,{ativo:false,susp:true}]]);fecha()},
  whats(){abre('Número para avisos','Com DDD. É quem recebe os pedidos da cozinha.',`<label class="campo">WhatsApp<input id="wn" type="tel" inputmode="tel" placeholder="41 99999 9999" value="${esc(S.config.get('casa')?.whats)}"></label><button class="btn" data-a="salvaWhats">Salvar</button>`)},
  salvaWhats(){const v=$('#wn').value.trim(),n=v.replace(/\D/g,'').length;if(v&&n<10)return toast('Confira o número com DDD');grava([['upd','config','casa',{whats:v}]]);fecha()}
@@ -1857,7 +1865,7 @@ const lerCol=e=>{const c=e.target.closest?.('#cols');if(!c)return;const b=c.getB
 document.addEventListener('pointerdown',lerCol);document.addEventListener('pointermove',lerCol);
 document.addEventListener('focusin',e=>{if(e.target.id==='qtd')e.target.select()});
 document.addEventListener('keydown',e=>{if(e.target.id==='qtd'&&e.key==='Enter')e.target.blur()});
-document.addEventListener('submit',e=>{e.preventDefault();const n=$('#nome').value,s=$('#senha').value;erro='';modo==='criar'?criar(n,s):entrar(n,s)});
+document.addEventListener('submit',e=>{e.preventDefault();const n=$('#nome').value,s=$('#senha').value;erro='';if(modo==='cozinha'&&norm(n).replace(/[^a-z0-9]/g,'').length<2){erro='Escreva seu nome.';return render()}modo==='entrar'?entrar(n,s):criar(n,s,modo,$('#pnome')?.value.trim())});
 let dg=null,semClique=0;
 document.addEventListener('pointerdown',e=>{const el=e.target.closest('.desl');if(el&&e.isPrimary)dg={el,r:el.lastElementChild,x:e.clientX,y:e.clientY,dx:0,on:false}});
 document.addEventListener('pointermove',e=>{if(!dg)return;const dx=e.clientX-dg.x;if(!dg.on){if(Math.abs(e.clientY-dg.y)>12&&Math.abs(dx)<12){dg=null;return}if(dx<10)return;dg.on=true;dg.r.classList.remove('solta')}dg.dx=Math.max(0,dx);dg.r.style.transform=`translateX(${dg.dx}px)`});
