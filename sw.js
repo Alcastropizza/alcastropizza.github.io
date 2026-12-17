@@ -5,7 +5,7 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   const nosso = u.origin === location.origin;
-  const fixo = /(^|\.)gstatic\.com$/.test(u.hostname) && /firebasejs|\/s\//.test(u.pathname) || u.hostname === 'fonts.googleapis.com';
+  const fixo = /(^|\.)gstatic\.com$/.test(u.hostname) && /firebasejs|\/s\//.test(u.pathname) || u.hostname === 'fonts.googleapis.com' || /\.webp$/.test(u.pathname);
   if (e.request.method !== 'GET' || !(nosso || fixo)) return;
   e.respondWith((async () => {
     const c = await caches.open(C);
